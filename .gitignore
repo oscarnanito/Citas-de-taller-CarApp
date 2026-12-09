@@ -1,1 +1,7 @@
 node_modules/
+
+# Bases de datos locales de CarApp
+backend/database/*.db
+backend/database/*.db-journal
+backend/database/*.db-wal
+backend/database/*.db-shm

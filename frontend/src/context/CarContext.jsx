@@ -1,6 +1,8 @@
+
 import { createContext, useContext, useReducer, useEffect } from "react";
 import {
   getAllAppointments,
+  getDeletedAppointments,
   createAppointment,
   updateAppointment,
   cancelAppointment,
@@ -15,8 +17,27 @@ const appointmentReducer = (state, action) => {
   switch (action.type) {
     case "SET_APPOINTMENTS":
       return { ...state, appointments: action.payload };
+
+    case "SET_DELETED_APPOINTMENTS":
+      return { ...state, deletedAppointments: action.payload };
+
+    case "ADD_DELETED_APPOINTMENT":
+      return {
+        ...state,
+        deletedAppointments: [
+          action.payload,
+          ...state.deletedAppointments.filter(
+            (a) => a.id !== action.payload.id
+          ),
+        ],
+      };
+
     case "ADD_APPOINTMENT":
-      return { ...state, appointments: [...state.appointments, action.payload] };
+      return {
+        ...state,
+        appointments: [...state.appointments, action.payload],
+      };
+
     case "UPDATE_APPOINTMENT":
       return {
         ...state,
@@ -24,6 +45,7 @@ const appointmentReducer = (state, action) => {
           a.id === action.payload.id ? action.payload : a
         ),
       };
+
     case "CANCEL_APPOINTMENT":
       return {
         ...state,
@@ -31,13 +53,18 @@ const appointmentReducer = (state, action) => {
           a.id === action.payload.id ? action.payload : a
         ),
       };
+
     case "DELETE_APPOINTMENT":
       return {
         ...state,
-        appointments: state.appointments.filter((a) => a.id !== action.payload),
+        appointments: state.appointments.filter(
+          (a) => a.id !== action.payload
+        ),
       };
+
     case "SET_LOADING":
       return { ...state, loading: action.payload };
+
     default:
       return state;
   }
@@ -46,6 +73,7 @@ const appointmentReducer = (state, action) => {
 // 3. Estado inicial
 const initialState = {
   appointments: [],
+  deletedAppointments: [],
   loading: false,
 };
 
@@ -53,40 +81,95 @@ const initialState = {
 export const CarProvider = ({ children }) => {
   const [state, dispatch] = useReducer(appointmentReducer, initialState);
 
-  useEffect(() => {
-    fetchAppointments();
-  }, []);
-
+  // Consultar citas activas
   const fetchAppointments = async () => {
     dispatch({ type: "SET_LOADING", payload: true });
-    const data = await getAllAppointments();
-    dispatch({ type: "SET_APPOINTMENTS", payload: data });
-    dispatch({ type: "SET_LOADING", payload: false });
+
+    try {
+      const data = await getAllAppointments();
+      dispatch({ type: "SET_APPOINTMENTS", payload: data });
+    } catch (error) {
+      console.error("Error al cargar las citas:", error);
+    } finally {
+      dispatch({ type: "SET_LOADING", payload: false });
+    }
   };
 
+  // Consultar historial de citas eliminadas
+  const fetchDeletedAppointments = async () => {
+    try {
+      const data = await getDeletedAppointments();
+
+      dispatch({
+        type: "SET_DELETED_APPOINTMENTS",
+        payload: data,
+      });
+    } catch (error) {
+      console.error("Error al cargar el historial:", error);
+    }
+  };
+
+  // Cargar información al iniciar la aplicación
+  useEffect(() => {
+    fetchAppointments();
+    fetchDeletedAppointments();
+  }, []);
+
+  // Crear una nueva cita
   const addAppointment = async (appointment) => {
     const newAppointment = await createAppointment(appointment);
-    dispatch({ type: "ADD_APPOINTMENT", payload: newAppointment });
+
+    dispatch({
+      type: "ADD_APPOINTMENT",
+      payload: newAppointment,
+    });
   };
 
+  // Actualizar una cita
   const editAppointment = async (id, appointment) => {
     const updated = await updateAppointment(id, appointment);
-    dispatch({ type: "UPDATE_APPOINTMENT", payload: updated });
+
+    dispatch({
+      type: "UPDATE_APPOINTMENT",
+      payload: updated,
+    });
   };
 
+  // Cancelar una cita
   const cancelAppointmentById = async (id) => {
     const cancelled = await cancelAppointment(id);
-    dispatch({ type: "CANCEL_APPOINTMENT", payload: cancelled.appointment });
+
+    dispatch({
+      type: "CANCEL_APPOINTMENT",
+      payload: cancelled.appointment,
+    });
   };
 
+  // Eliminar una cita y conservarla en el historial
   const removeAppointment = async (id) => {
-    await deleteAppointment(id);
-    dispatch({ type: "DELETE_APPOINTMENT", payload: id });
+    const response = await deleteAppointment(id);
+
+    dispatch({
+      type: "DELETE_APPOINTMENT",
+      payload: id,
+    });
+
+    dispatch({
+      type: "ADD_DELETED_APPOINTMENT",
+      payload: response.appointment,
+    });
   };
 
   return (
     <CarContext.Provider
-      value={{ state, addAppointment, editAppointment, cancelAppointmentById, removeAppointment }}
+      value={{
+        state,
+        addAppointment,
+        editAppointment,
+        cancelAppointmentById,
+        removeAppointment,
+        fetchDeletedAppointments,
+      }}
     >
       {children}
     </CarContext.Provider>
