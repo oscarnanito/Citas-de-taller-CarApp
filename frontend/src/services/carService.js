@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001/api/appointments";
@@ -35,5 +36,11 @@ export const cancelAppointment = async (id) => {
 // Eliminar una cita
 export const deleteAppointment = async (id) => {
   const response = await axios.delete(`${API_URL}/${id}`);
+  return response.data;
+};
+
+// Consultar historial de citas eliminadas
+export const getDeletedAppointments = async () => {
+  const response = await axios.get(`${API_URL}/history`);
   return response.data;
 };

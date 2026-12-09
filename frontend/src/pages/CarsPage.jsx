@@ -1,10 +1,13 @@
 
+
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useCars } from "../context/CarContext";
 import CarCard from "../components/CarCard";
 import CarForm from "../components/CarForm";
 
 const CarsPage = () => {
+  const navigate = useNavigate();
   const { state } = useCars();
   const [showForm, setShowForm] = useState(false);
   const [appointmentToEdit, setAppointmentToEdit] = useState(null);
@@ -183,6 +186,7 @@ const CarsPage = () => {
           ))}
         </div>
 
+        {/* Limpiar filtros - HU05 */}
         <button
           type="button"
           style={styles.limpiarFiltrosBtn}
@@ -202,8 +206,20 @@ const CarsPage = () => {
         >
           {showForm ? "❌ Cerrar" : "📅 Nueva Cita"}
         </button>
+
+        {/* Acceso al historial de citas eliminadas */}
+        <div>
+          <button
+            type="button"
+            style={styles.historyBtn}
+            onClick={() => navigate("/historial")}
+          >
+            📋 Historial de citas eliminadas
+          </button>
+        </div>
       </div>
 
+      {/* Contador de resultados - HU04 */}
       {!state.loading && (
         <p style={styles.contadorResultados} aria-live="polite">
           Mostrando {citasFiltradas.length} de {state.appointments.length} citas
@@ -406,6 +422,17 @@ const styles = {
     boxShadow: "0 4px 15px rgba(231,76,60,0.4)",
     letterSpacing: "1px",
     textTransform: "uppercase",
+  },
+  historyBtn: {
+    marginTop: "12px",
+    padding: "12px 22px",
+    background: "linear-gradient(135deg, #34495e, #2c3e50)",
+    color: "#fff",
+    border: "1px solid #526579",
+    borderRadius: "10px",
+    cursor: "pointer",
+    fontWeight: "bold",
+    fontSize: "14px",
   },
   contadorResultados: {
     color: "#b0b0b0",

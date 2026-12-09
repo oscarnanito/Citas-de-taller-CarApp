@@ -1,5 +1,7 @@
+
 const express = require("express");
 const router = express.Router();
+
 const {
   getAllAppointments,
   getAppointmentById,
@@ -7,6 +9,7 @@ const {
   updateAppointment,
   cancelAppointment,
   deleteAppointment,
+  getDeletedAppointments,
 } = require("../controllers/cars.controller");
 
 /**
@@ -27,6 +30,18 @@ const {
  *         description: Lista de citas
  */
 router.get("/", getAllAppointments);
+
+/**
+ * @swagger
+ * /api/appointments/history:
+ *   get:
+ *     summary: Consultar historial de citas eliminadas
+ *     tags: [Appointments]
+ *     responses:
+ *       200:
+ *         description: Lista de citas eliminadas
+ */
+router.get("/history", getDeletedAppointments);
 
 /**
  * @swagger
@@ -164,7 +179,7 @@ router.patch("/:id/cancel", cancelAppointment);
  *           type: integer
  *     responses:
  *       200:
- *         description: Cita eliminada
+ *         description: Cita eliminada y conservada en el historial
  *       404:
  *         description: Cita no encontrada
  */
